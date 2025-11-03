@@ -6,7 +6,7 @@ local worker_pid = ngx.worker and ngx.worker.pid
 
 local config = require("openresty.ai-gateway.config")
 local balancer = require("openresty.ai-gateway.balancer")
-local base = require("openresty.ai-gateway.base")
+local proxy = require("openresty.ai-gateway.proxy")
 
 local _M = {}
 
@@ -53,7 +53,7 @@ function _M.access()
 
     ctx.picked_ai_instance = instance
     ctx.picked_ai_instance_name = instance.name
-    local status, body = base.before_proxy(conf, ctx, function(c, plugin_conf, code)
+    local status, body = proxy.before_proxy(conf, ctx, function(c, plugin_conf, code)
         return balancer.retry(c, plugin_conf, code)
     end)
 
@@ -66,7 +66,7 @@ function _M.log()
         return
     end
 
-    base.set_logging(ngx.ctx, conf.logging.summaries, conf.logging.payloads)
+    proxy.set_logging(ngx.ctx, conf.logging.summaries, conf.logging.payloads)
 end
 
 return _M

@@ -2,14 +2,24 @@
 
 This directory contains a standalone implementation of the APISIX `ai-proxy-multi` plugin that can be embedded into a vanilla OpenResty deployment under the `ai-gateway` module namespace.
 
+```
+.
+├── balancer
+├── drivers
+└── proxy
+```
+
 ## Modules
 
 | File | Purpose |
 | --- | --- |
 | `handler.lua` | Entry point that exposes `load`, `init_worker`, `access`, and `log` helpers to wire into OpenResty phases. |
 | `config.lua` | Validates and stores plugin configuration, resolves endpoints, and wires health checks. |
-| `balancer.lua` | Implements weighted round-robin with priority and retry helpers. |
-| `base.lua` | Shared request pipeline that prepares the driver and collects logging metadata. |
+| `balancer/init.lua` | Entry point that wires algorithm pickers with priority failover and retry helpers. |
+| `balancer/roundrobin.lua` | Weighted round-robin picker used for default balancing and fallbacks. |
+| `balancer/chash.lua` | Consistent-hashing picker that supports `hash_on` strategies. |
+| `balancer/priority.lua` | Priority-aware wrapper that orders instance pools. |
+| `proxy/init.lua` | Shared request pipeline that prepares the driver and collects logging metadata. |
 | `healthcheck.lua` | Lightweight active HTTP health checker built on `lua-resty-http`. |
 | `drivers/openai.lua` | OpenAI-compatible driver that performs request validation, proxying, SSE handling, and usage extraction. |
 | `drivers/sse.lua` | Minimal Server-Sent Event parser used by the OpenAI driver. |
@@ -102,7 +112,7 @@ This directory contains a standalone implementation of the APISIX `ai-proxy-mult
 
 ## Limitations Compared to APISIX
 
-- Only the `roundrobin` balancing algorithm is implemented. Consistent hashing can be added by extending `balancer.lua`.
+- Supports both `roundrobin` and `chash` load-balancing algorithms with priority pools.
 - Configuration hot reload is handled by calling `handler.load` again; integrate with your own config distribution mechanism as needed.
 - Health checks use simple HTTP probes via `lua-resty-http`. More advanced strategies (gRPC, TCP) can be added in `healthcheck.lua`.
 

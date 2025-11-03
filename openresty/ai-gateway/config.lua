@@ -111,12 +111,27 @@ function _M.set(conf)
         return nil, "at least one instance is required"
     end
 
-    if not conf.balancer then
-        conf.balancer = { algorithm = "roundrobin" }
+    conf.balancer = conf.balancer or {}
+    conf.balancer.algorithm = conf.balancer.algorithm or "roundrobin"
+
+    local algo = conf.balancer.algorithm
+    if algo ~= "roundrobin" and algo ~= "chash" then
+        return nil, "unsupported balancer algorithm: " .. tostring(algo)
     end
 
-    if conf.balancer.algorithm ~= "roundrobin" then
-        return nil, "only roundrobin balancer is supported in OpenResty port"
+    if algo == "chash" then
+        local hash_on = conf.balancer.hash_on or "vars"
+        if type(hash_on) == "string" then
+            hash_on = string_lower(hash_on)
+        end
+        conf.balancer.hash_on = hash_on
+
+        if conf.balancer.hash_on ~= "consumer" then
+            if conf.balancer.key == nil or conf.balancer.key == "" then
+                return nil, "balancer.key is required when using chash" 
+                    .. " algorithm with hash_on " .. tostring(conf.balancer.hash_on)
+            end
+        end
     end
 
     for idx, instance in ipairs(conf.instances) do
