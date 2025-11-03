@@ -103,10 +103,14 @@ function _M.before_proxy(conf, ctx, on_error)
             status = ngx.HTTP_BAD_GATEWAY
         end
 
-        if status >= 200 and status < 500 then
-            healthcheck.mark_success(instance.name)
-        else
-            healthcheck.mark_failure(instance.name)
+        local has_active_checks = instance.checks and instance.checks.active
+
+        if has_active_checks then
+            if status >= 200 and status < 500 then
+                healthcheck.mark_success(instance.name)
+            else
+                healthcheck.mark_failure(instance.name)
+            end
         end
 
         ctx.ai_gateway.response_body = body
